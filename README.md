@@ -163,31 +163,46 @@ z-score. Backend: `mean_reversion.py` (`mean_reversion_analysis`).
 
 The platform thesis is closed end-to-end: the **PREMIUM** tab *measures* the
 risk premium, and two built-in strategies *trade* it through the walk-forward
-engine (zero look-ahead). Numbers below are real, out-of-sample, on free
-Yahoo Finance data, **2019-01 → 2024-12**, net of modeled transaction costs.
+engine (zero look-ahead). Numbers below are out of sample, on free Yahoo Finance
+data, net of modeled transaction costs, with **Sharpe ratios on returns in excess
+of T-bills**. Every number comes from `python scripts/score_strategies.py`
+(sample pinned at November 2026).
 
-| Strategy | Return | Ann. | Vol | Sharpe | Max DD |
-|---|---|---|---|---|---|
-| **GARCH vol-managed SPY** (2020–24) | +75.1% | 11.9% | **13.9%** | **0.85** | **−19.7%** |
-| SPY buy-and-hold (same) | +94.6% | 14.3% | 21.0% | 0.68 | −33.7% |
-| **VIX variance-premium harvest** (2019–24) | −15.4% | −2.9% | 17.8% | −0.16 | −44.0% |
-| SPY (2019–24) | +123.9% | 15.1% | 20.1% | 0.75 | −33.7% |
+The fair benchmark for a de-risking rule is not a fully invested index but the
+**same average exposure held constant**: a fixed SPY/BIL mix at the strategy's
+mean SPY weight, rebalanced on the same days at the same cost.
 
-- **GARCH vol-managed** (`garch_volmanaged`) — the clean positive result. A
-  GARCH(1,1) conditional-variance forecast scales SPY exposure to a 15% vol
-  target (Moreira–Muir style), the rest in T-bills. Apples-to-apples vs SPY
-  buy-and-hold it delivered a **higher Sharpe (0.85 vs 0.68, +25%)** at **41%
-  lower max drawdown (−19.7% vs −33.7%)** and a realized 13.9% vol. Disciplined
-  volatility-timing works.
-- **VIX variance-premium harvest** (`vix_vrp`) — the honest reality check. Holds
-  short-vol (SVXY) when `VIX² − realized` is positive, scaling exposure down as
-  VIX rises and stepping out in stress (VIX > 30). Net of realistic transaction
-  costs over 2019–24 it **lost money (−15.4%, Sharpe −0.16, −44% max drawdown)**.
-  This is the intended finding, not a failure to hide: across two major vol
-  spikes (COVID-2020, 2022) the variance premium behaves as *compensation for
-  crash risk*, not harvestable alpha with simple long-only instruments — exactly
-  why the premium exists. The platform *measures* the premium (PREMIUM tab) and
-  then *shows it is dangerous to harvest naively*.
+| June 2008 to November 2026 | Excess Sharpe | Ann. return | Vol | Max DD |
+|---|---|---|---|---|
+| **GARCH vol-managed SPY** | **0.68** | 10.3% | 14.0% | **-27.8%** |
+| constant 88% SPY + BIL (same average exposure) | 0.58 | 10.3% | 17.3% | -46.1% |
+| SPY buy-and-hold | 0.58 | 11.4% | 19.7% | -50.7% |
+| **VIX variance-premium harvest** (January 2012 on) | 0.16 | 2.5% | 23.9% | -71.6% |
+| SPY buy-and-hold (same) | 0.79 | 14.4% | 16.6% | -33.7% |
+
+- **GARCH vol-managed** (`garch_volmanaged`): a drawdown result, not a Sharpe
+  result. A GARCH(1,1) conditional-variance forecast scales SPY exposure to a 15%
+  vol target (Moreira-Muir style), the rest in T-bills. Against the same average
+  exposure held constant it cut the maximum drawdown by **40%** (-27.8% vs -46.1%).
+  Its Sharpe gain (0.68 vs 0.58) is not significant: a 21-day block bootstrap
+  gives +0.10 with a 90% interval of -0.04 to +0.25. In the first published
+  window (2020-2024) the figures are 0.72 vs 0.64 for the constant mix, drawdown
+  -19.7% vs -28.6%, difference +0.08 (-0.23 to +0.38).
+- **VIX variance-premium harvest** (`vix_vrp`): the reality check. Holds short-vol
+  (SVXY) when `VIX^2 - realized` is positive, scaling down as VIX rises and
+  stepping out in stress (VIX > 30). It collected the premium for six years, gave
+  it back in the 2018 volatility spike, and earned a Sharpe of 0.16 with a 72%
+  drawdown from 2012 (SPY 0.79); over 2019-2024 it lost money (-2.8% a year,
+  Sharpe -0.20). The premium is compensation for crash risk, not harvestable
+  alpha with simple long-only instruments.
+
+**What changed from the July 2026 version.** The engine reported CAGR divided by
+volatility as "Sharpe" (0.85 vs 0.68 for SPY over 2020-2024). That ratio ignores
+the risk-free rate, so a strategy holding T-bills was credited with their yield,
+and a de-risking rule was compared only with a fully invested index. All engines
+(`strategy_engine`, `tearsheet_engine`, `wfo_engine`) now share one excess-return
+Sharpe (`backend/perf.py`), and the results add the constant-exposure benchmark
+and the longest window the data allows.
 
 **Engine validation.**
 - *Walk-forward accounting* — a 100%-SPY strategy reproduces SPY buy-and-hold to

@@ -8,6 +8,8 @@ Extracts variance, skewness, and kurtosis directly from OTM option prices
 using Simpson's-rule integration.  No distributional assumption required.
 """
 import numpy as np
+
+_TRAPEZOID = getattr(np, "trapezoid", None) or np.trapz   # np.trapz is gone in NumPy >= 2.4
 from typing import List, Optional, Dict
 from models import OptionContractWithGreeks
 
@@ -161,7 +163,7 @@ def _simpsons(x: np.ndarray, y: np.ndarray) -> float:
     if n < 2:
         return 0.0
     if n == 2:
-        return float(np.trapz(y, x))
+        return float(_TRAPEZOID(y, x))
 
     # For irregularly spaced data, use composite trapezoidal as base,
     # then apply Simpson's correction where possible on groups of 3 points.

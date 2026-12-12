@@ -4,6 +4,7 @@ Computes full quantitative tearsheet from daily_log data,
 comparable to pyfolio/quantstats output.
 """
 
+from perf import log_excess_sharpe
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -120,7 +121,7 @@ def compute_tearsheet(daily_log: List[Dict], config: Dict = None) -> Dict[str, A
     else:
         tail_ratio = 0
     
-    sharpe = cagr / ann_vol if ann_vol > 0 else 0
+    sharpe = log_excess_sharpe(df)                # excess over T-bills (perf.py)
     
     return_metrics = {
         'total_return': round(total_return, 4),
@@ -220,7 +221,7 @@ def compute_tearsheet(daily_log: List[Dict], config: Dict = None) -> Dict[str, A
         b_years = len(b_ret) / 252.0
         b_cagr = (1 + b_total) ** (1 / max(b_years, 0.01)) - 1
         b_vol = float(b_ret.std() * np.sqrt(252))
-        b_sharpe = b_cagr / b_vol if b_vol > 0 else 0
+        b_sharpe = log_excess_sharpe(df.loc[df['benchmark_value'].notna()], 'benchmark_value')
         b_cummax = bv.cummax()
         b_dd = (bv - b_cummax) / b_cummax
         

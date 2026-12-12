@@ -12,6 +12,7 @@ Author: VolEdge Strategy System
 Version: 1.0
 """
 
+from perf import tbill_daily_returns, log_excess_sharpe
 import numpy as np
 import pandas as pd
 import yfinance as yf
@@ -504,8 +505,11 @@ class StrategyRunner:
         """
         self._load_code()
 
+        fetched = data is None
         if data is None:
             data = self.fetch_data(start_date, end_date)
+        # Daily T-bill return, so Sharpe ratios are on excess returns (perf.py).
+        rf_daily, rf_source = tbill_daily_returns(data, fetch=fetched)
 
         tickers = [t for t in self.defn.tickers if t in data.columns]
         if not tickers:
@@ -656,6 +660,7 @@ class StrategyRunner:
                 'benchmark_value': round(bench_val, 2) if bench_val else None,
                 'regime': current_regime if rebalanced else (regime_history[-1]['regime'] if regime_history else None),
                 'rebalanced': rebalanced,
+                'rf': float(rf_daily.iloc[i]),
             })
 
             if progress_callback and i % 50 == 0:
@@ -663,7 +668,7 @@ class StrategyRunner:
 
         # ── Compute metrics ──
         df = pd.DataFrame(daily_log)
-        metrics = self._compute_metrics(df, cfg.initial_capital)
+        metrics = self._compute_metrics(df, cfg.initial_capital, rf_source=rf_source)
 
         return {
             'name': self.defn.name,
@@ -681,7 +686,8 @@ class StrategyRunner:
         }
 
     @staticmethod
-    def _compute_metrics(df: pd.DataFrame, initial_capital: float) -> Dict:
+    def _compute_metrics(df: pd.DataFrame, initial_capital: float,
+                         rf_source: Optional[str] = None) -> Dict:
         if df.empty:
             return {
                 'total_return': 0.0, 'annual_return': 0.0, 'volatility': 0.0,
@@ -696,7 +702,7 @@ class StrategyRunner:
         n_days = len(returns)
         ann_ret = (1 + total_ret) ** (252 / max(n_days, 1)) - 1
         ann_vol = float(returns.std() * np.sqrt(252)) if n_days > 1 else 0
-        sharpe = ann_ret / ann_vol if ann_vol > 0 else 0
+        sharpe = log_excess_sharpe(df)            # excess over T-bills (perf.py)
 
         # Max drawdown
         cummax = pv.cummax()
@@ -715,7 +721,7 @@ class StrategyRunner:
             b_n = len(b_ret)
             b_ann = (1 + b_total) ** (252 / max(b_n, 1)) - 1
             b_vol = float(b_ret.std() * np.sqrt(252)) if b_n > 1 else 0
-            b_sharpe = b_ann / b_vol if b_vol > 0 else 0
+            b_sharpe = log_excess_sharpe(df.loc[df['benchmark_value'].notna()], 'benchmark_value')
             b_cummax = bv.cummax()
             b_dd = (bv - b_cummax) / b_cummax
             bench_metrics = {
@@ -731,6 +737,7 @@ class StrategyRunner:
             'annual_return': round(ann_ret, 4),
             'volatility': round(ann_vol, 4),
             'sharpe': round(sharpe, 2),
+            'sharpe_rf': rf_source or ('rf column' if 'rf' in df.columns else 'none'),
             'max_drawdown': round(max_dd, 4),
             'win_rate': round(win_rate, 4),
             'total_trades': len(df[df.get('rebalanced', False) == True]) if 'rebalanced' in df.columns else 0,
