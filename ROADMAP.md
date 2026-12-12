@@ -142,10 +142,14 @@ into two resume bullets that connect into one story:
 ### Shipped (validated, real numbers)
 - **Premium-driven backtests** wired into the walk-forward engine as
   one-click templates and run on real Yahoo data, net of costs:
-  - `garch_volmanaged` (SPY/BIL, 2020–24): **Sharpe 0.85 vs SPY 0.68,
-    maxDD −19.7% vs −33.7%, 13.9% vol** — vol-timing beats buy-and-hold.
-  - `vix_vrp` (2019–24): **−15.4%, Sharpe −0.16, −44% DD** — naive
-    short-vol harvest loses; the premium is crash-risk compensation.
+  - `garch_volmanaged` (SPY/BIL, June 2008 to November 2026): excess Sharpe
+    0.68 vs 0.58 for the same average exposure held constant (not
+    significant, 90% CI -0.04 to +0.25); max drawdown -27.8% vs -46.1%.
+    A drawdown result, not a Sharpe result. (Superseded July figure:
+    "Sharpe 0.85 vs 0.68" was CAGR/vol against a fully invested SPY.)
+  - `vix_vrp` (January 2012 to November 2026): excess Sharpe 0.16 vs SPY
+    0.79, -71.6% drawdown; lost money over 2019-2024. Naive short-vol
+    harvest is crash-risk compensation, not alpha.
 - **BKM bug fixed + validated**: removed spurious 1/T and double e^{rT};
   recovers true BS vol/skew/kurt, converges with strike coverage.
 - **Walk-forward engine bug fixed**: mark-to-market now precedes
@@ -161,8 +165,14 @@ into two resume bullets that connect into one story:
 > risk-neutral moment extraction (unit-validated vs Black-Scholes
 > chains) and a physical-vs-risk-neutral premium monitor; built a
 > no-look-ahead walk-forward backtester with an AST-sandboxed strategy
-> DSL. A GARCH(1,1) vol-targeted strategy beat SPY risk-adjusted
-> (Sharpe 0.85 vs 0.68) at 41% lower max drawdown (2020–24).
+> DSL. A GARCH(1,1) vol-targeted strategy cut the maximum drawdown by 40%
+> against the same average exposure held constant (2008-2026), with no
+> significant Sharpe gain; naively selling variance earned a Sharpe of 0.16
+> with a 72% drawdown.
+>
+> (The July version of this bullet, "beat SPY risk-adjusted (Sharpe 0.85
+> vs 0.68)", used CAGR/vol and a fully invested benchmark. Retired
+> 2026-12.)
 
 ### Still open (next sessions)
 - **Record the 90-sec demo** (script in `docs/DEMO_SCRIPT.md`) — owed to

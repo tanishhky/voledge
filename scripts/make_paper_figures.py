@@ -20,6 +20,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,14 +35,23 @@ from strategy_engine import (STRATEGY_TEMPLATES, StrategyDefinition,
                              StrategyConfig, StrategyRunner)
 
 
-def _run_template(template_id: str, start: str, end: str) -> dict:
+CONST = """
+W = {w}
+def detect_regime(data, config):
+    return 0
+def get_allocations(regime, data, tickers, config):
+    return {{"SPY": W, "BIL": 1.0 - W}}
+"""
+
+
+def _run_template(template_id: str, start: str, end: str, code: str | None = None) -> dict:
     tmpl = STRATEGY_TEMPLATES[template_id]
     defn = StrategyDefinition(
         name=tmpl["name"],
         tickers=tmpl["default_tickers"],
         benchmark="SPY",
         config=StrategyConfig(**tmpl["default_config"]),
-        regime_code=tmpl["code"],
+        regime_code=code or tmpl["code"],
     )
     runner = StrategyRunner(defn)
     result = runner.run(start_date=start, end_date=end)
@@ -52,7 +62,7 @@ def _run_template(template_id: str, start: str, end: str) -> dict:
 
 
 def _equity_fig(result: dict, title: str, fname: str,
-                strat_label: str) -> None:
+                strat_label: str, extra: dict | None = None) -> None:
     log = pd.DataFrame(result["daily_log"])
     log["date"] = pd.to_datetime(log["date"])
     log = log.dropna(subset=["benchmark_value"])
@@ -62,6 +72,11 @@ def _equity_fig(result: dict, title: str, fname: str,
     ax.plot(log["date"], strat, lw=1.5, color="#1f4e8c", label=strat_label)
     ax.plot(log["date"], bench, lw=1.2, color="#888888", ls="--",
             label="SPY buy-and-hold")
+    for lab, res in (extra or {}).items():
+        e = pd.DataFrame(res["daily_log"])
+        e["date"] = pd.to_datetime(e["date"])
+        e = e.set_index("date")["portfolio_value"].reindex(log["date"]).ffill()
+        ax.plot(log["date"], e / e.iloc[0], lw=1.2, color="#b8860b", label=lab)
     ax.set_ylabel("growth of $1")
     ax.set_title(title)
     ax.legend(frameon=False, loc="upper left")
@@ -135,10 +150,16 @@ def main() -> None:
     # Starting the fetch at 2020-01-01 silently burns all of 2020 as
     # training and reports a crash-free window (Sharpe 0.93 on 2021-2024),
     # which is not the table's claim.
-    g = _run_template("garch_volmanaged", "2019-01-01", "2024-12-31")
-    _equity_fig(g, "GARCH vol-managed SPY vs buy-and-hold (walk-forward, net of costs)",
-                "garch_volmanaged.png", "GARCH vol-target 15% (SPY/BIL)")
-    v = _run_template("vix_vrp", "2019-01-01", "2024-12-31")
+    # Longest windows the ETFs allow, pinned to the end used by
+    # scripts/score_strategies.py (BIL from mid-2007, SVXY from late 2011).
+    g = _run_template("garch_volmanaged", "2007-06-01", "2026-11-30")
+    w = np.mean([x["weights"]["SPY"] for x in g["rebalance_log"]])
+    mix = _run_template("garch_volmanaged", "2007-06-01", "2026-11-30",
+                        code=CONST.format(w=round(float(w), 4)))
+    _equity_fig(g, "GARCH vol-managed SPY, walk-forward, net of costs",
+                "garch_volmanaged.png", "GARCH vol-target 15% (SPY/BIL)",
+                extra={f"constant {w:.0%} SPY + BIL (same average exposure)": mix})
+    v = _run_template("vix_vrp", "2011-10-04", "2026-11-30")
     _equity_fig(v, "Naive variance-premium harvest vs SPY (walk-forward, net of costs)",
                 "vix_vrp.png", "VRP harvest (SVXY/TLT)")
     print(f"figures written to {OUT}")

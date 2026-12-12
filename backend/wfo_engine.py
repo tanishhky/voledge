@@ -5,6 +5,7 @@ then evaluates the best parameter configuration on the out-of-sample test fold.
 Stitches the out-of-sample equity curves together to create an unbiased backtest.
 """
 
+from perf import log_excess_sharpe
 import pandas as pd
 import numpy as np
 import itertools
@@ -135,7 +136,7 @@ def run_walk_forward_optimization(
         rets = pv.pct_change().dropna()
         cagr = (pv.iloc[-1] / pv.iloc[0]) ** (252 / len(pv)) - 1 if len(pv) > 252 else pv.iloc[-1]/pv.iloc[0] - 1
         vol = rets.std() * np.sqrt(252)
-        sharpe = (cagr / vol) if vol > 0 else 0
+        sharpe = log_excess_sharpe(df)               # excess over T-bills (perf.py)
         total_return = pv.iloc[-1] / pv.iloc[0] - 1
         
         running_max = pv.cummax()

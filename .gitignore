@@ -44,3 +44,6 @@ paper/*.aux
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.out
+
+# Claude Code worktrees
+.claude/
