@@ -126,23 +126,27 @@ per-leg model (spread, impact, slippage, commission).
 \section{Validation}
 
 \paragraph{BKM.} On a Black-Scholes chain of known 20\% volatility the extractor
-recovers $\sigma_Q\approx0.20$ with skewness and excess kurtosis near zero, and
-converges toward truth as strike coverage widens; the residual bias is strike
-truncation, an inherent limitation of BKM on any finite chain. A synthetic
-put-skew chain correctly yields negative risk-neutral skew. On live SPY chains
-(via free Yahoo Finance data) the moments show a sensible term structure
-(e.g.\ 30d skew $\approx -2.2$, kurtosis $\approx 9$; 60d $\approx -1.6$, $3.4$),
-consistent with published equity-index estimates.
+recovers $\sigma_Q=0.1998$ once strikes cover spot $\pm$ 20 dollars, with
+skewness and excess kurtosis near zero; at $\pm$ 10 dollars it reads 0.1974, the
+cost of truncating the wings. A synthetic put-skew chain correctly yields
+negative risk-neutral skew. On live SPY chains (via free Yahoo Finance data) the
+moments show a sensible term structure (e.g.\ 30d skew $\approx -2.2$, kurtosis
+$\approx 9$; 60d $\approx -1.6$, $3.4$), consistent with published equity-index
+estimates. These live readings predate a December 2026 fix: the engine had
+integrated puts and calls separately and skipped the at-the-money strike gap. On
+a Black-Scholes chain with SPY's \$1 strike grid that gap reads volatility about
+1\% low and excess kurtosis about 0.1 high, small against the values above.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{fig/bkm_validation.png}
 \caption{BKM extractor versus closed-form truth. On a Black-Scholes chain of
-known 20\% volatility, the recovered risk-neutral volatility converges to the
-pricing volatility as strike coverage widens; the small residual at narrow
-wings is strike truncation, inherent to BKM on any finite chain. This is the
-regression test that guards the engine (an earlier version carried a spurious
-$1/T$ and doubled $e^{rT}$, inflating moments $\sim$2.7x).}
+known 20\% volatility (0.25 strike grid), the recovered risk-neutral volatility
+reaches 0.1998 once strikes cover spot $\pm$ 20 dollars; the shortfall at
+$\pm$ 10 is wing truncation. This is the regression test that guards the engine:
+one earlier version carried a spurious $1/T$ and doubled $e^{rT}$, inflating
+moments $\sim$2.7x, and a later one skipped the at-the-money strike gap,
+reading 0.1963.}
 \label{fig:bkm}
 \end{figure}
 

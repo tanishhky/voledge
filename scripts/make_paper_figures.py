@@ -9,7 +9,7 @@ Run from the repo root:  backend/venv/bin/python scripts/make_paper_figures.py
 Figures:
   fig/garch_volmanaged.png   equity curve vs SPY buy-and-hold (2020-2024)
   fig/vix_vrp.png            naive VRP harvest vs SPY (2019-2024)
-  fig/bkm_validation.png     BKM recovers BS sigma as wings/grid widen
+  fig/bkm_validation.png     BKM recovers BS sigma as the wings widen
 """
 from __future__ import annotations
 
@@ -133,9 +133,11 @@ def _bkm_fig() -> None:
             label="BKM recovered volatility")
     ax.axhline(sigma, color="#b22222", ls="--", lw=1.0,
                label="Black-Scholes truth (20%)")
-    ax.set_xlabel("strike coverage: spot $\\pm$ width ($)")
+    # Plain "±" and "dollars": a lone "$" in a label switches off mathtext for the whole string.
+    ax.set_xlabel("strike coverage: spot ± width (dollars), 0.25 strike grid")
     ax.set_ylabel("annualized volatility")
-    ax.set_title("BKM extractor converges to closed-form truth as wings widen")
+    ax.set_ylim(0.185, 0.205)
+    ax.set_title("BKM recovers the Black-Scholes volatility")
     ax.legend(frameon=False)
     fig.tight_layout()
     fig.savefig(OUT / "bkm_validation.png")
