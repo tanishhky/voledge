@@ -60,7 +60,9 @@ The fair benchmark for a de-risking rule is not a fully invested index but the *
 
 **Engine validation.**
 - *Walk-forward accounting:* a 100% SPY strategy reproduces SPY buy-and-hold to 0.000 pp at every rebalance frequency, daily to quarterly, so the mark-to-market is correct and frequency-independent.
-- *BKM extractor:* unit-tested against a Black-Scholes chain of known volatility. It recovers volatility close to the true 20% with near-zero skew and kurtosis, and a put-skew chain correctly yields negative risk-neutral skew.
+- *BKM extractor:* unit-tested against a Black-Scholes chain of known volatility. It recovers 0.1998 against a true 20% once strikes cover spot ± 20 dollars, with near-zero skew and kurtosis, and a put-skew chain correctly yields negative risk-neutral skew. A December 2026 fix integrates the at-the-money strike gap the engine used to skip (it read 0.1963 here).
+
+<p align="center"><img src="paper/fig/bkm_validation.png" width="62%" alt="BKM recovered volatility against strike coverage on a Black-Scholes chain of known 20% volatility: 0.1974 at spot plus or minus 10 dollars, 0.1998 from plus or minus 20 dollars on."></p>
 
 ## How it works
 
