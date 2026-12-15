@@ -65,15 +65,28 @@ def _bs_chain(S: float, r: float, sigma: float, dte: int,
 def test_bkm_recovers_bs_volatility(sigma):
     S, r, dte = 100.0, 0.04, 30
     # Wide wings + fine grid so truncation/discretization error is small.
-    # The estimator converges to sigma as the grid refines (integrand kink
-    # at K=S dominates the error): step 0.5 -> -4.9%, 0.25 -> -2.5%,
-    # 0.10 -> -1.0%, 0.05 -> -0.5% at sigma=0.15. Grid 0.10 keeps every
-    # case inside the 2% assertion with real headroom.
+    # Before 2026-12-15 the error grew in proportion to the step (0.5 ->
+    # -4.9%, 0.10 -> -1.0% at sigma=0.15): the engine integrated puts and
+    # calls separately and skipped the at-the-money interval between them.
+    # Integrated in one pass, the residual at step 0.10 is under 0.2%.
     chain = _bs_chain(S, r, sigma, dte, k_lo=30.0, k_hi=250.0, step=0.10)
     m = compute_bkm_moments(chain, spot=S, r=r, target_dte=dte)
     assert m is not None
-    assert m["rn_volatility"] == pytest.approx(sigma, rel=0.02), (
+    assert m["rn_volatility"] == pytest.approx(sigma, rel=0.005), (
         f"BKM vol {m['rn_volatility']} vs BS sigma {sigma}")
+
+
+def test_bkm_integrates_the_at_the_money_gap():
+    """A coarse $1 grid leaves a full-step gap between the highest put strike
+    (K <= S) and the lowest call strike (K > S), where the integrand peaks.
+    Integrating the legs separately skipped it: vol read 6.9% low and excess
+    kurtosis +0.99 on this chain. One pass over all strikes covers it."""
+    S, r, sigma, dte = 100.0, 0.04, 0.20, 30
+    chain = _bs_chain(S, r, sigma, dte, k_lo=30.0, k_hi=170.0, step=1.0)
+    m = compute_bkm_moments(chain, spot=S, r=r, target_dte=dte)
+    assert m is not None
+    assert m["rn_volatility"] == pytest.approx(sigma, rel=0.005), m["rn_volatility"]
+    assert abs(m["rn_kurtosis"]) < 0.05, m["rn_kurtosis"]
 
 
 def test_bkm_recovers_zero_skew_and_kurtosis():
